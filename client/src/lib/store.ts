@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-export type TransactionType = 'income' | 'expense' | 'payment';
+export type TransactionType = 'income' | 'expense' | 'payment' | 'transfer';
+export type PaymentMethod = 'cash' | 'card' | 'transfer';
 
 export interface Account {
   id: string;
@@ -17,13 +18,15 @@ export interface Account {
 
 export interface Transaction {
   id: string;
-  date: string;
+  date: string; // ISO string YYYY-MM-DD
   amount: number;
   description: string;
   categoryId: string;
   accountId: string;
   type: TransactionType;
-  status: 'completed' | 'pending';
+  paymentMethod: PaymentMethod;
+  status: 'completed' | 'pending' | 'planned';
+  isRecurring?: boolean;
 }
 
 interface FinanceStore {
@@ -84,6 +87,7 @@ export const useFinanceStore = create<FinanceStore>((set) => ({
       categoryId: 'salary',
       accountId: '1',
       type: 'income',
+      paymentMethod: 'transfer',
       status: 'completed'
     },
     {
@@ -94,6 +98,7 @@ export const useFinanceStore = create<FinanceStore>((set) => ({
       categoryId: 'food',
       accountId: '2',
       type: 'expense',
+      paymentMethod: 'card',
       status: 'completed'
     },
     {
@@ -104,6 +109,7 @@ export const useFinanceStore = create<FinanceStore>((set) => ({
       categoryId: 'loan',
       accountId: '4',
       type: 'payment',
+      paymentMethod: 'transfer',
       status: 'pending'
     }
   ],

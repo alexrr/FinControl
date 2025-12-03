@@ -16,6 +16,7 @@ import {
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 
 export default function Dashboard() {
   const { accounts, transactions } = useFinanceStore();
@@ -59,9 +60,7 @@ export default function Dashboard() {
         </div>
         <div className="flex gap-3">
            <Button variant="outline">Скачать отчет</Button>
-           <Button className="bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90">
-             + Добавить операцию
-           </Button>
+           <AddTransactionDialog />
         </div>
       </div>
 
