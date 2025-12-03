@@ -8,6 +8,7 @@ import Dashboard from "@/pages/Dashboard";
 import Schedule from "@/pages/Schedule";
 import Accounts from "@/pages/Accounts";
 import Payments from "@/pages/Payments";
+import CashFlow from "@/pages/CashFlow";
 import Layout from "@/components/Layout";
 
 // Placeholder pages for now
@@ -29,6 +30,7 @@ function Router() {
         <Route path="/schedule" component={Schedule} />
         <Route path="/accounts" component={Accounts} />
         <Route path="/payments" component={Payments} />
+        <Route path="/cashflow" component={CashFlow} />
         <Route path="/analytics">
           <Placeholder title="Аналитика" />
         </Route>

@@ -9,7 +9,8 @@ import {
   Settings,
   Menu,
   X,
-  LogOut
+  LogOut,
+  ArrowRightLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -27,7 +28,8 @@ export default function Layout({ children }: LayoutProps) {
     { name: 'Главная', href: '/', icon: LayoutDashboard },
     { name: 'Счета и Карты', href: '/accounts', icon: Wallet },
     { name: 'Платежи', href: '/payments', icon: CreditCard },
-    { name: 'График', href: '/schedule', icon: CalendarClock },
+    { name: 'График платежей', href: '/schedule', icon: CalendarClock },
+    { name: 'Кассовый поток', href: '/cashflow', icon: ArrowRightLeft },
     { name: 'Аналитика', href: '/analytics', icon: PieChart },
   ];
 
