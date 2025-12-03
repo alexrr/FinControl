@@ -1,4 +1,5 @@
-import { useFinanceStore, formatCurrency, Transaction } from '@/lib/store';
+import { useAccounts, useTransactions, formatCurrency } from '@/lib/store';
+import type { Transaction, Account } from '@shared/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -22,12 +23,24 @@ interface DailyBalanceItem {
 }
 
 export default function CashFlow() {
-  const { accounts, transactions } = useFinanceStore();
+  const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
+  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions();
+
+  if (accountsLoading || transactionsLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Загрузка...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Calculate current total balance (liquid assets only)
   const currentLiquidBalance = accounts
     .filter(a => a.type === 'checking' || a.type === 'savings')
-    .reduce((acc, curr) => acc + curr.balance, 0);
+    .reduce((acc, curr) => acc + parseFloat(curr.balance.toString()), 0);
 
   // Generate a 30-day cash flow projection
   const generateCashFlow = () => {
@@ -61,13 +74,13 @@ export default function CashFlow() {
         .map(acc => ({
           id: `payment-${acc.id}-${i}`,
           name: `Платеж по: ${acc.name}`,
-          amount: acc.minPayment || 0,
+          amount: acc.minPayment ? parseFloat(acc.minPayment.toString()) : 0,
           type: acc.type as 'credit' | 'loan'
         }));
 
       // Calculate daily totals
-      const totalIncome = dailyIncomes.reduce((sum, t) => sum + t.amount, 0);
-      const totalExpense = dailyExpenses.reduce((sum, t) => sum + t.amount, 0);
+      const totalIncome = dailyIncomes.reduce((sum, t) => sum + parseFloat(t.amount.toString()), 0);
+      const totalExpense = dailyExpenses.reduce((sum, t) => sum + parseFloat(t.amount.toString()), 0);
       const totalPayments = dailyPayments.reduce((sum, p) => sum + p.amount, 0);
 
       // Update running balance

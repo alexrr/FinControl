@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useFinanceStore, TransactionType, PaymentMethod } from '@/lib/store';
+import { useAccounts, useCreateTransaction } from '@/lib/store';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,10 +13,16 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { ru } from 'date-fns/locale';
+import { useToast } from '@/hooks/use-toast';
+
+type TransactionType = 'income' | 'expense' | 'payment' | 'transfer';
+type PaymentMethod = 'cash' | 'card' | 'transfer';
 
 export function AddTransactionDialog() {
   const [open, setOpen] = useState(false);
-  const { accounts, addTransaction } = useFinanceStore();
+  const { data: accounts = [] } = useAccounts();
+  const createTransaction = useCreateTransaction();
+  const { toast } = useToast();
   
   // Form state
   const [amount, setAmount] = useState('');
@@ -27,23 +33,36 @@ export function AddTransactionDialog() {
   const [status, setStatus] = useState<'completed' | 'planned'>('completed');
   const [date, setDate] = useState<Date>(new Date());
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    addTransaction({
-      id: Math.random().toString(36).substr(2, 9),
-      amount: parseFloat(amount),
-      description,
-      accountId,
-      categoryId: 'general', // simplified for now
-      type,
-      paymentMethod,
-      status: status === 'planned' ? 'planned' : 'completed',
-      date: format(date, 'yyyy-MM-dd'),
-    });
+    try {
+      await createTransaction.mutateAsync({
+        amount: amount,
+        description,
+        accountId: parseInt(accountId),
+        categoryId: 'general',
+        type,
+        paymentMethod,
+        status: status === 'planned' ? 'planned' : 'completed',
+        date: format(date, 'yyyy-MM-dd'),
+        isRecurring: 0,
+      });
 
-    setOpen(false);
-    resetForm();
+      toast({
+        title: 'Успешно!',
+        description: 'Операция добавлена',
+      });
+
+      setOpen(false);
+      resetForm();
+    } catch (error) {
+      toast({
+        title: 'Ошибка',
+        description: 'Не удалось добавить операцию',
+        variant: 'destructive',
+      });
+    }
   };
 
   const resetForm = () => {
@@ -138,7 +157,7 @@ export function AddTransactionDialog() {
                 </SelectTrigger>
                 <SelectContent>
                   {accounts.map(acc => (
-                    <SelectItem key={acc.id} value={acc.id}>
+                    <SelectItem key={acc.id} value={acc.id.toString()}>
                       {acc.name}
                     </SelectItem>
                   ))}
@@ -204,7 +223,9 @@ export function AddTransactionDialog() {
 
           <div className="pt-4 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Отмена</Button>
-            <Button type="submit">Сохранить</Button>
+            <Button type="submit" disabled={createTransaction.isPending}>
+              {createTransaction.isPending ? 'Сохранение...' : 'Сохранить'}
+            </Button>
           </div>
         </form>
       </DialogContent>

@@ -1,20 +1,32 @@
-import { useFinanceStore, formatCurrency } from '@/lib/store';
+import { useAccounts, useTransactions, formatCurrency } from '@/lib/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Filter, ArrowUpRight, ArrowDownRight, RefreshCcw } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 
 export default function Payments() {
-  const { transactions, accounts } = useFinanceStore();
+  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions();
+  const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
+
+  if (transactionsLoading || accountsLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Загрузка...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Sort by date desc
   const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  const getAccountName = (id: string) => {
+  const getAccountName = (id: number) => {
     return accounts.find(a => a.id === id)?.name || 'Неизвестный счет';
   };
 
@@ -54,7 +66,7 @@ export default function Payments() {
               {sortedTransactions.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell className="font-medium">
-                    {format(new Date(t.date), 'd MMM yyyy', { locale: ru })}
+                    {format(parseISO(t.date), 'd MMM yyyy', { locale: ru })}
                   </TableCell>
                   <TableCell>{t.description}</TableCell>
                   <TableCell className="text-muted-foreground">{getAccountName(t.accountId)}</TableCell>

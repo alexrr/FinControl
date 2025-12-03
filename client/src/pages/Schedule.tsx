@@ -1,4 +1,4 @@
-import { useFinanceStore, formatCurrency, Account } from '@/lib/store';
+import { useAccounts, formatCurrency } from '@/lib/store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,7 @@ import { ru } from 'date-fns/locale';
 interface ScheduleItem {
   id: string;
   accountName: string;
-  accountId: string;
+  accountId: number;
   date: Date;
   amount: number;
   type: 'checking' | 'savings' | 'credit' | 'loan';
@@ -18,7 +18,18 @@ interface ScheduleItem {
 }
 
 export default function Schedule() {
-  const { accounts } = useFinanceStore();
+  const { data: accounts = [], isLoading } = useAccounts();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Загрузка...</p>
+        </div>
+      </div>
+    );
+  }
 
   const debtAccounts = accounts.filter(a => a.type === 'credit' || a.type === 'loan');
 
@@ -43,7 +54,7 @@ export default function Schedule() {
           accountName: account.name,
           accountId: account.id,
           date: paymentDate,
-          amount: account.minPayment || 0,
+          amount: account.minPayment ? parseFloat(account.minPayment.toString()) : 0,
           type: account.type,
           status: 'scheduled'
         });

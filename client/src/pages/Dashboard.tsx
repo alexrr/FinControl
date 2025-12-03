@@ -1,4 +1,4 @@
-import { useFinanceStore, formatCurrency } from '@/lib/store';
+import { useAccounts, useTransactions, formatCurrency } from '@/lib/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -19,15 +19,27 @@ import { ru } from 'date-fns/locale';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 
 export default function Dashboard() {
-  const { accounts, transactions } = useFinanceStore();
+  const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
+  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions();
+
+  if (accountsLoading || transactionsLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Загрузка...</p>
+        </div>
+      </div>
+    );
+  }
 
   const totalBalance = accounts
     .filter(a => a.type === 'checking' || a.type === 'savings')
-    .reduce((acc, curr) => acc + curr.balance, 0);
+    .reduce((acc, curr) => acc + parseFloat(curr.balance.toString()), 0);
 
   const totalDebt = accounts
     .filter(a => a.type === 'credit' || a.type === 'loan')
-    .reduce((acc, curr) => acc + Math.abs(curr.balance), 0);
+    .reduce((acc, curr) => acc + Math.abs(parseFloat(curr.balance.toString())), 0);
 
   const netWorth = totalBalance - totalDebt;
 
@@ -45,7 +57,7 @@ export default function Dashboard() {
     .map(a => ({
       id: a.id,
       name: a.name,
-      amount: a.minPayment || 0,
+      amount: a.minPayment ? parseFloat(a.minPayment.toString()) : 0,
       date: a.dueDate,
       color: a.color
     }))
@@ -159,34 +171,39 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
              <h3 className="text-lg font-bold font-heading text-foreground md:col-span-2">Ваши счета</h3>
-             {accounts.map((account) => (
-               <div key={account.id} className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card p-5 shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer">
-                  <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                     {account.type === 'credit' || account.type === 'loan' ? <CreditCard size={64} /> : <Wallet size={64} />}
-                  </div>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-2 h-10 rounded-full" style={{ backgroundColor: account.color }}></div>
-                    <div>
-                      <p className="font-medium text-foreground">{account.name}</p>
-                      <p className="text-xs text-muted-foreground capitalize">{account.type === 'checking' ? 'Текущий счет' : account.type === 'credit' ? 'Кредитная карта' : 'Кредит'}</p>
+             {accounts.map((account) => {
+               const balance = parseFloat(account.balance.toString());
+               const limit = account.limit ? parseFloat(account.limit.toString()) : null;
+               
+               return (
+                 <div key={account.id} className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card p-5 shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer">
+                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                       {account.type === 'credit' || account.type === 'loan' ? <CreditCard size={64} /> : <Wallet size={64} />}
                     </div>
-                  </div>
-                  <div className="mt-4">
-                    <p className="text-2xl font-bold font-heading tracking-tight">
-                      {formatCurrency(account.balance, account.currency)}
-                    </p>
-                    {account.limit && (
-                      <div className="mt-2">
-                        <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                           <span>Лимит</span>
-                           <span>{Math.round(((account.limit + account.balance) / account.limit) * 100)}% использовано</span>
-                        </div>
-                        <Progress value={((account.limit + account.balance) / account.limit) * 100} className="h-1.5" />
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-2 h-10 rounded-full" style={{ backgroundColor: account.color }}></div>
+                      <div>
+                        <p className="font-medium text-foreground">{account.name}</p>
+                        <p className="text-xs text-muted-foreground capitalize">{account.type === 'checking' ? 'Текущий счет' : account.type === 'credit' ? 'Кредитная карта' : 'Кредит'}</p>
                       </div>
-                    )}
-                  </div>
-               </div>
-             ))}
+                    </div>
+                    <div className="mt-4">
+                      <p className="text-2xl font-bold font-heading tracking-tight">
+                        {formatCurrency(balance, account.currency)}
+                      </p>
+                      {limit && (
+                        <div className="mt-2">
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                             <span>Лимит</span>
+                             <span>{Math.round(((limit + balance) / limit) * 100)}% использовано</span>
+                          </div>
+                          <Progress value={((limit + balance) / limit) * 100} className="h-1.5" />
+                        </div>
+                      )}
+                    </div>
+                 </div>
+               );
+             })}
           </div>
         </div>
 
